@@ -76,6 +76,6 @@ work, obtain written permission before contributing.
 ## License
 
 The public project is source available under the
-[Elastic License 2.0](LICENSE). Contributions merged into the public project
-remain available under the public license in effect on their submission date,
-subject to the Contributor License Agreement.
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Contributions merged into the
+public project remain available under the public license in effect on their
+submission date, subject to the Contributor License Agreement.

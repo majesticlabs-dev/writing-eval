@@ -1,7 +1,7 @@
 ---
 name: writing-eval
 description: "Use the local writing-eval CLI to audit Markdown or plain-text drafts, compare writing with a named style profile, build profiles from authorized prose, produce JSON assessments, and compare output corpora. Use when a user asks to check writing style, match an editorial voice, find AI writing tendencies, score a draft, build or update a style profile, compare generated writing systems, or run a repeatable writing regression check."
-license: Elastic-2.0
+license: MITNC-1.0
 metadata:
   author: Majestic Labs
   version: "0.1.0"

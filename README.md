@@ -2,6 +2,8 @@
 
 # writing-eval
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 Built by [David Paluy](https://github.com/dpaluy) from [Majestic Labs](https://majesticlabs.dev/?utm_source=github&utm_medium=readme&utm_campaign=writing-eval).
 
 `writing-eval` gives teams a repeatable way to measure a draft against a chosen
@@ -992,10 +994,7 @@ single drafts.
 ## License and contributions
 
 `writing-eval` is source available under the
-[Elastic License 2.0](LICENSE). You may use, copy, modify, redistribute, and
-self-host the software subject to that license. You may not provide it to third
-parties as a hosted or managed service where the service gives users access to
-any substantial set of the software's features or functionality.
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
 
 Copyright 2026 Majestic Labs LLC.
 
