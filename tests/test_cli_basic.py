@@ -4,8 +4,12 @@ from importlib.metadata import version
 
 import json
 from pathlib import Path
+import subprocess
 
-from tests.helpers_cli import run_cli, write_jsonl
+import pytest
+
+from tests.helpers_cli import ROOT, run_cli, write_jsonl
+from writing_eval.cli import main
 
 def test_version_reports_installed_release() -> None:
     result = run_cli("--version")
@@ -24,11 +28,57 @@ def test_unknown_command_is_a_focused_user_error() -> None:
     )
 
 
-def test_help_still_prints_the_eval_parser() -> None:
+def test_run_eval_script_help_prints_the_eval_parser() -> None:
     result = run_cli("--help")
 
     assert result.returncode == 0
     assert "--outputs" in result.stdout
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_the_command_overview(
+    flag: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main([flag]) == 0
+
+    output = capsys.readouterr().out
+    for text in ("usage: writing-eval", "check", "profile", "eval", "--version",
+                 "--outputs", "writing-eval COMMAND --help"):
+        assert text in output
+
+
+def test_no_arguments_prints_the_overview_as_an_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main([]) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "writing-eval COMMAND --help" in captured.err
+
+
+def test_eval_help_names_the_eval_command(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit):
+        main(["eval", "--help"])
+
+    assert "usage: writing-eval eval " in capsys.readouterr().out
+
+
+def test_wrapper_resolves_paths_from_the_callers_directory(tmp_path: Path) -> None:
+    (tmp_path / "draft.md").write_text("We ship early.\n", encoding="utf-8")
+
+    result = subprocess.run(
+        [str(ROOT / "writing-eval"), "check", "draft.md"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "word_count: 3" in result.stdout
 
 
 def test_missing_outputs_directory_is_clean_user_error(tmp_path: Path) -> None:

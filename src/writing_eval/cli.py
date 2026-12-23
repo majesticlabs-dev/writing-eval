@@ -28,6 +28,21 @@ from writing_eval.cli_support import (
 from writing_eval.style_audit_engine import audit_text
 from writing_eval.style_audit_rules import load_rules
 
+_OVERVIEW = """usage: writing-eval COMMAND [OPTIONS]
+
+commands:
+  check      audit one draft
+  profile    build and inspect named style profiles
+  eval       evaluate output corpora against references
+
+options:
+  -h, --help  show this overview
+  --version   show the installed version
+
+The flat form (writing-eval --outputs ... --references ... --report ...)
+still runs eval. Run "writing-eval COMMAND --help" for command options.
+"""
+
 
 def _load_rules(rules_path: Path) -> Any:
     if not rules_path.is_file():
@@ -121,13 +136,19 @@ def main(argv: list[str] | None = None) -> int:
     if tokens == ["--version"]:
         print(f"writing-eval {package_version('writing-eval')}")
         return 0
-    if tokens and tokens[0] == "check":
+    if not tokens:
+        print(_OVERVIEW, end="", file=sys.stderr)
+        return 1
+    if tokens[0] in {"-h", "--help"}:
+        print(_OVERVIEW, end="")
+        return 0
+    if tokens[0] == "check":
         return _run_check(tokens[1:])
-    if tokens and tokens[0] == "profile":
+    if tokens[0] == "profile":
         return _run_profile(tokens[1:])
-    if tokens and tokens[0] == "eval":
+    if tokens[0] == "eval":
         return _run_eval(tokens[1:])
-    if tokens and not tokens[0].startswith("-"):
+    if not tokens[0].startswith("-"):
         print(
             f"error: unknown command '{tokens[0]}'; "
             "expected one of: check, profile, eval",

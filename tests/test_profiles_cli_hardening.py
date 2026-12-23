@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from tests.helpers_profiles import _build_demo, _write_sources, run_cli
 
 
@@ -53,9 +55,43 @@ def test_cli_profile_cache_smoke_and_errors(tmp_path: Path) -> None:
     missing.mkdir()
     missing_result = run_cli("profile", "cache", "demo", "--profiles-root", missing)
     assert missing_result.returncode == 1
-    assert "references not found" in missing_result.stderr
+    assert "profile not found" in missing_result.stderr
     assert "Traceback" not in missing_result.stderr
 
+
+
+@pytest.mark.parametrize(
+    ("damage", "message"),
+    [
+        ("missing", "profile metadata not found"),
+        ("version", "metric semantics version 0"),
+        ("hash", "references_sha256 does not match"),
+    ],
+)
+def test_cli_profile_cache_rejects_unloadable_profile_without_writing(
+    tmp_path: Path, damage: str, message: str
+) -> None:
+    root = _build_demo(tmp_path)
+    profile_path = root / "demo" / "profile.json"
+    data = json.loads(profile_path.read_text(encoding="utf-8"))
+    if damage == "missing":
+        profile_path.unlink()
+    elif damage == "version":
+        profile_path.write_text(
+            json.dumps({**data, "metrics_version": 0}), encoding="utf-8"
+        )
+    else:
+        with (root / "demo" / "references.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write('{"id": "x", "text": "Extra prose.", "file": "x.md"}\n')
+    cache_dir = root / "demo" / "cache"
+    (cache_dir / "tokens.json").unlink()
+    before = {path.name: path.read_bytes() for path in cache_dir.iterdir()}
+
+    result = run_cli("profile", "cache", "demo", "--profiles-root", root)
+
+    assert result.returncode == 1
+    assert message in result.stderr
+    assert {path.name: path.read_bytes() for path in cache_dir.iterdir()} == before
 
 
 def test_cli_rejects_profile_name_traversal(tmp_path: Path) -> None:

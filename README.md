@@ -34,6 +34,11 @@ this value for every release. To show the installed release version, run:
 ./writing-eval --version
 ```
 
+`./writing-eval` can be run from any directory. Relative paths, including the
+default `data/profiles` profiles root, resolve from the directory you run it in,
+the same as the installed `writing-eval` command. `writing-eval --help` lists
+the commands.
+
 ## Quick start
 
 Build a style profile from a directory of an author's posts, then check a draft
@@ -202,12 +207,16 @@ paths, and nested names are rejected.
 recursively) or individual files. `--rules` selects the rule file used to
 precompute the profile cache (default: the builtin rule set). A leading YAML
 frontmatter block is stripped from each source, and each document becomes one
-reference record with a stable ID derived from its filename. The command writes
-two files into
+reference record with a stable ID. The ID comes from the file's path relative to
+the `--from` directory, without its suffix (`archive/foo.md` becomes
+`archive-foo`); an explicitly listed file uses only its filename. A nested file
+named `index` takes its parent path (`a/index.md` becomes `a`). Two files that
+produce the same ID fail the build. The command writes two files into
 `<profiles-root>/<name>/`:
 
 - `references.jsonl`: one `{"id", "text", "file"}` record per source document,
-  reused as the reference corpus by `check --style`.
+  reused as the reference corpus by `check --style`. `file` is the same relative
+  path used for the ID, with `/` separators.
 - `profile.json`: the profile name, its creation date, a numeric
   `metrics_version` field (currently 3), a `references_sha256` digest of the
   paired `references.jsonl` file, per-source word counts, the total word
@@ -353,6 +362,9 @@ After a rule change, refresh that cache with:
 ```bash
 ./writing-eval profile cache <name> [--rules PATH]
 ```
+
+The command loads the profile first. Missing or stale profile metadata fails
+without writing to the cache.
 
 `--rules` must match the rule file that later `check` runs will use. Caches
 also invalidate automatically when detector or tokenizer code changes in a new

@@ -188,3 +188,39 @@ def test_load_profile_rejects_invalid_utf8_metadata(tmp_path: Path) -> None:
 
     with pytest.raises(ProfileError, match="could not decode"):
         load_profile(tmp_path / "profiles", "demo")
+
+
+def test_nested_source_ids_and_files_use_relative_paths(tmp_path: Path) -> None:
+    sources = tmp_path / "sources"
+    for name in ("a/index.md", "b/Index.md", "archive/foo.md", "index.md"):
+        (sources / name).parent.mkdir(parents=True, exist_ok=True)
+        (sources / name).write_text(PROSE_ONE, encoding="utf-8")
+    out = tmp_path / "profile"
+
+    data = build_profile("demo", [sources], out, "2026-07-23")
+
+    expected = {
+        "a": "a/index.md",
+        "archive-foo": "archive/foo.md",
+        "b": "b/Index.md",
+        "index": "index.md",
+    }
+    assert {item["id"]: item["file"] for item in data["sources"]} == expected
+    records = [
+        json.loads(line)
+        for line in (out / "references.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert {item["id"]: item["file"] for item in records} == expected
+
+
+def test_duplicate_source_id_error_names_both_full_paths(tmp_path: Path) -> None:
+    sources = tmp_path / "sources"
+    (sources / "a").mkdir(parents=True)
+    (sources / "a.md").write_text(PROSE_ONE, encoding="utf-8")
+    (sources / "a" / "index.md").write_text(PROSE_TWO, encoding="utf-8")
+
+    with pytest.raises(ProfileError) as error:
+        build_profile("demo", [sources], tmp_path / "profile", "2026-07-23")
+
+    assert str((sources / "a.md").resolve()) in str(error.value)
+    assert str((sources / "a" / "index.md").resolve()) in str(error.value)

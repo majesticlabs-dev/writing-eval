@@ -22,7 +22,9 @@ Run commands from the repository root. The root contains all of these paths:
 - `src/writing_eval/rules/style-audit.yaml` (the builtin rule set)
 - `rules/anti-ai.yaml` (optional overlay with extra AI-writing tells)
 
-Use `./writing-eval` in commands below. If the checkout is missing, do not invent
+Use `./writing-eval` in commands below. When calling it from another directory,
+use its full path: relative paths, including the default `data/profiles`,
+resolve from the current directory. If the checkout is missing, do not invent
 results or silently substitute another writing tool. Tell the user that this
 skill requires the repository and give these setup commands:
 
@@ -162,7 +164,9 @@ Build a profile from local `.md` and `.txt` files:
 
 Directories are scanned recursively. Selected files can also be listed after
 `--from`. `--rules` selects the rule file used to precompute the profile
-cache (default: the builtin rule set).
+cache (default: the builtin rule set). Source IDs come from each file's path
+relative to its `--from` directory, and a nested `index` file takes its parent
+path.
 
 Before building:
 

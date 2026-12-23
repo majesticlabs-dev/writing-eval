@@ -10,7 +10,7 @@ import sys
 from .cli_support import Parser, UserError
 from .profile_cache import refresh_reference_caches
 from .profile_io import validate_profile_name
-from .profiles import ProfileError, build_profile, list_profiles
+from .profiles import ProfileError, build_profile, list_profiles, load_profile
 from .style_audit import BUILTIN_RULES_PATH, load_rules
 
 
@@ -71,10 +71,10 @@ def run(args: argparse.Namespace) -> int:
             )
             return 0
         if args.subcommand == "cache":
-            validate_profile_name(args.name)
-            directory = args.profiles_root / args.name
+            profile = load_profile(args.profiles_root, args.name)
+            directory = profile.directory
             rules = _load_rules(args.rules)
-            refresh_reference_caches(directory, directory / "references.jsonl", rules)
+            refresh_reference_caches(directory, profile.references_path, rules)
             print(f"refreshed cache for profile {args.name!r} -> {directory / 'cache'}")
             return 0
         def _report_skip(profile_path: Path, error_text: str) -> None:
