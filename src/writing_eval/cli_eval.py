@@ -12,7 +12,10 @@ from .style_audit import BUILTIN_RULES_PATH, rules_fingerprint
 
 
 def parser() -> argparse.ArgumentParser:
-    command = Parser(description="Evaluate writing outputs against references")
+    command = Parser(
+        prog="writing-eval eval",
+        description="Evaluate writing outputs against references",
+    )
     command.add_argument("--outputs", required=True, type=Path)
     command.add_argument("--references", required=True, type=Path)
     command.add_argument("--report", required=True, type=Path)

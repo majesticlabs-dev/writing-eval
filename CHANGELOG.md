@@ -2,6 +2,39 @@
 
 All notable changes to `writing-eval` are documented here.
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- `writing-eval -h` and `--help` print a command overview. Running with no
+  arguments prints it to stderr and exits 1.
+- CI runs the tests, dry run, build, and a wheel smoke test on Python 3.11 and
+  3.14. `uv.lock` is now tracked.
+
+### Changed
+
+- Profile source IDs and `file` values use the path relative to the `--from`
+  directory, so `archive/foo.md` has ID `archive-foo`. A nested `index` file
+  takes its ID from its parent path. Flat files keep their IDs.
+- `eval` help names the program `writing-eval eval`.
+
+### Fixed
+
+- Nested files with the same name, such as `a/index.md` and `b/index.md`, no
+  longer fail `profile build` as duplicates. Real collisions report both full
+  paths.
+- `./writing-eval` resolves relative paths from the caller's directory.
+- `profile cache` loads and validates the profile first, and writes nothing
+  when the metadata is missing or stale.
+
+### Compatibility
+
+- Existing profiles still load; metric semantics remain version 3.
+- Rebuilding a nested corpus changes its source IDs and `file` values.
+- The `./writing-eval` default `data/profiles`, like other relative paths, now
+  resolves from the caller's directory, the same as the installed command.
+- Scores, rules, and noise floors are unaffected.
+
 ## [0.3.0] - 2026-11-17
 
 ### Added

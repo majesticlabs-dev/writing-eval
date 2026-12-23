@@ -54,28 +54,42 @@ def _slug(stem: str) -> str:
     return _SLUG_RE.sub("-", stem.lower()).strip("-") or "doc"
 
 
+def _source_id(relative: Path) -> str:
+    stem = relative.with_suffix("")
+    if stem.name.lower() == "index" and len(stem.parts) > 1:
+        stem = stem.parent
+    return _slug(stem.as_posix())
+
+
 def _rebuild_instruction(name: str) -> str:
     return (
         f"rebuild it with `writing-eval profile build {name} --from <sources>`"
     )
 
 
-def _resolve_sources(source_paths: Iterable[Path | str]) -> list[Path]:
-    resolved: dict[str, Path] = {}
+def _resolve_sources(
+    source_paths: Iterable[Path | str],
+) -> list[tuple[Path, Path]]:
+    """Return ``(path, relative path)`` pairs ordered by resolved path."""
+
+    found: list[tuple[Path, Path]] = []
     for raw in source_paths:
         path = Path(raw)
         if path.is_dir():
             for child in path.rglob("*"):
                 if child.is_file() and child.suffix.lower() in _SOURCE_SUFFIXES:
-                    resolved[str(child.resolve())] = child
+                    found.append((child, child.relative_to(path)))
         elif path.is_file():
             if path.suffix.lower() not in _SOURCE_SUFFIXES:
                 raise ProfileError(
                     f"unsupported source file type: {path} (expected .md or .txt)"
                 )
-            resolved[str(path.resolve())] = path
+            found.append((path, Path(path.name)))
         else:
             raise ProfileError(f"source not found: {path}")
+    # Overlapping sources: the longest relative path wins in any argument order.
+    found.sort(key=lambda item: (len(item[1].parts), item[1].as_posix()))
+    resolved = {str(path.resolve()): (path, relative) for path, relative in found}
     return [resolved[key] for key in sorted(resolved)]
 
 
@@ -124,7 +138,7 @@ def build_profile(
     sources: list[dict] = []
     texts: list[str] = []
     seen_ids: dict[str, Path] = {}
-    for path in files:
+    for path, relative in files:
         try:
             raw = path.read_text(encoding="utf-8")
         except UnicodeDecodeError as exc:
@@ -137,15 +151,16 @@ def build_profile(
         word_count = len(tokenize(text))
         if word_count == 0:
             raise ProfileError(f"source text has no word tokens: {path}")
-        source_id = _slug(path.stem)
+        source_id = _source_id(relative)
         if source_id in seen_ids:
             raise ProfileError(
-                f"duplicate source id {source_id!r} for {path.name!r} "
-                f"(already produced by {seen_ids[source_id].name!r})"
+                f"duplicate source id {source_id!r} for {str(path.resolve())!r} "
+                f"(already produced by {str(seen_ids[source_id].resolve())!r})"
             )
         seen_ids[source_id] = path
-        records.append({"id": source_id, "text": text, "file": path.name})
-        sources.append({"id": source_id, "file": path.name, "word_count": word_count})
+        file = relative.as_posix()
+        records.append({"id": source_id, "text": text, "file": file})
+        sources.append({"id": source_id, "file": file, "word_count": word_count})
         texts.append(text)
     sources.sort(key=lambda source: source["id"])
     profile_data = {

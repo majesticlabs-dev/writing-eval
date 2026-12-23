@@ -14,4 +14,8 @@ if str(_SRC) not in sys.path:
 from writing_eval.cli import main
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    argv = sys.argv[1:]
+    # This script is the corpus wrapper: bare and help calls mean eval.
+    if not argv or argv[0] in {"-h", "--help"}:
+        argv = ["eval", *argv]
+    raise SystemExit(main(argv))
