@@ -16,7 +16,7 @@ All notable changes to `writing-eval` are documented here.
 - Profile source IDs and `file` values use the path relative to the `--from`
   directory, so `archive/foo.md` has ID `archive-foo`. A nested `index` file
   takes its ID from its parent path. Flat files keep their IDs.
-- `eval` help and usage errors name the program `writing-eval eval`.
+- `eval` help names the program `writing-eval eval`.
 
 ### Fixed
 

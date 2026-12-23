@@ -224,3 +224,20 @@ def test_duplicate_source_id_error_names_both_full_paths(tmp_path: Path) -> None
 
     assert str((sources / "a.md").resolve()) in str(error.value)
     assert str((sources / "a" / "index.md").resolve()) in str(error.value)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_overlapping_sources_ignore_argument_order(tmp_path: Path, reverse: bool) -> None:
+    sources = tmp_path / "sources"
+    nested = sources / "archive" / "foo.md"
+    nested.parent.mkdir(parents=True)
+    nested.write_text(PROSE_ONE, encoding="utf-8")
+    arguments = [sources, nested]
+    if reverse:
+        arguments.reverse()
+
+    data = build_profile("demo", arguments, tmp_path / "profile", "2026-07-23")
+
+    assert [(item["id"], item["file"]) for item in data["sources"]] == [
+        ("archive-foo", "archive/foo.md")
+    ]

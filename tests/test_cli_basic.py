@@ -32,7 +32,7 @@ def test_run_eval_script_help_prints_the_eval_parser() -> None:
     result = run_cli("--help")
 
     assert result.returncode == 0
-    assert "--outputs" in result.stdout
+    assert result.stdout.startswith("usage: writing-eval eval ")
 
 
 @pytest.mark.parametrize("flag", ["-h", "--help"])
@@ -66,11 +66,18 @@ def test_eval_help_names_the_eval_command(
     assert "usage: writing-eval eval " in capsys.readouterr().out
 
 
-def test_wrapper_resolves_paths_from_the_callers_directory(tmp_path: Path) -> None:
+@pytest.mark.parametrize("symlinked", [False, True])
+def test_wrapper_resolves_paths_from_the_callers_directory(
+    tmp_path: Path, symlinked: bool
+) -> None:
+    wrapper = ROOT / "writing-eval"
+    if symlinked:
+        wrapper = tmp_path / "linked"
+        wrapper.symlink_to(ROOT / "writing-eval")
     (tmp_path / "draft.md").write_text("We ship early.\n", encoding="utf-8")
 
     result = subprocess.run(
-        [str(ROOT / "writing-eval"), "check", "draft.md"],
+        [str(wrapper), "check", "draft.md"],
         cwd=tmp_path,
         capture_output=True,
         text=True,

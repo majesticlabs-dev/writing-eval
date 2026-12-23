@@ -72,21 +72,24 @@ def _resolve_sources(
 ) -> list[tuple[Path, Path]]:
     """Return ``(path, relative path)`` pairs ordered by resolved path."""
 
-    resolved: dict[str, tuple[Path, Path]] = {}
+    found: list[tuple[Path, Path]] = []
     for raw in source_paths:
         path = Path(raw)
         if path.is_dir():
             for child in path.rglob("*"):
                 if child.is_file() and child.suffix.lower() in _SOURCE_SUFFIXES:
-                    resolved[str(child.resolve())] = (child, child.relative_to(path))
+                    found.append((child, child.relative_to(path)))
         elif path.is_file():
             if path.suffix.lower() not in _SOURCE_SUFFIXES:
                 raise ProfileError(
                     f"unsupported source file type: {path} (expected .md or .txt)"
                 )
-            resolved[str(path.resolve())] = (path, Path(path.name))
+            found.append((path, Path(path.name)))
         else:
             raise ProfileError(f"source not found: {path}")
+    # Overlapping sources: the longest relative path wins in any argument order.
+    found.sort(key=lambda item: (len(item[1].parts), item[1].as_posix()))
+    resolved = {str(path.resolve()): (path, relative) for path, relative in found}
     return [resolved[key] for key in sorted(resolved)]
 
 
